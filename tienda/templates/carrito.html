@@ -278,8 +278,8 @@ function mostrarCarrito() {
                 .then(data => {
                     if (data.imagen) {
                         carrito[index].imagen = data.imagen;
-                        localStorage.setItem('carrito', JSON.stringify(carrito));
-                        mostrarCarrito(); // Refrescar carrito
+                        guardarCarrito();
+                        mostrarCarrito();
                     }
                 })
                 .catch(error => console.log('Error cargando imagen:', error));
@@ -289,20 +289,17 @@ function mostrarCarrito() {
 
 function actualizarCantidad(index, nuevaCantidad) {
     carrito[index].cantidad = parseInt(nuevaCantidad);
-    localStorage.setItem('carrito', JSON.stringify(carrito));
+    guardarCarrito();
     mostrarCarrito();
-    if (typeof actualizarContadorCarrito === 'function') {
-        actualizarContadorCarrito();
-    }
+    if (typeof actualizarContadorCarrito === 'function') actualizarContadorCarrito();
 }
 
 function eliminarItem(index) {
     carrito.splice(index, 1);
-    localStorage.setItem('carrito', JSON.stringify(carrito));
+    if (window._fotosCarrito) delete window._fotosCarrito[index];
+    guardarCarrito();
     mostrarCarrito();
-    if (typeof actualizarContadorCarrito === 'function') {
-        actualizarContadorCarrito();
-    }
+    if (typeof actualizarContadorCarrito === 'function') actualizarContadorCarrito();
 }
 
 function procederPago() {

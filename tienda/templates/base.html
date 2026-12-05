@@ -425,8 +425,28 @@
     </script>
     <script>
         let carrito = JSON.parse(localStorage.getItem('carrito')) || [];
+        // Limpiar fotos viejas que pudieran estar en localStorage
+        carrito = carrito.map(item => {
+            delete item.foto_personalizacion;
+            delete item.foto_nombre;
+            delete item.fotos_personalizacion;
+            return item;
+        });
         
-        let cantidades = {};
+        function guardarCarrito() {
+            // Guardar solo datos livianos, nunca fotos
+            const carritoLimpio = carrito.map(item => {
+                const { foto_personalizacion, foto_nombre, fotos_personalizacion, ...resto } = item;
+                return resto;
+            });
+            try {
+                localStorage.setItem('carrito', JSON.stringify(carritoLimpio));
+            } catch(e) {
+                // Si falla por cuota, limpiar todo y reintentar
+                localStorage.clear();
+                try { localStorage.setItem('carrito', JSON.stringify(carritoLimpio)); } catch(e2) {}
+            }
+        }
         
         function actualizarContadorCarrito() {
             const totalItems = carrito.reduce((total, item) => total + item.cantidad, 0);
@@ -469,7 +489,7 @@
                             const itemIndex = carrito.findIndex(p => p.id === id && p.nombre === nombre && p.personalizacion === personalizacion);
                             if (itemIndex !== -1) {
                                 carrito[itemIndex].imagen = data.imagen;
-                                localStorage.setItem('carrito', JSON.stringify(carrito));
+                                guardarCarrito();
                             }
                         }
                     })
@@ -491,7 +511,7 @@
                 if (idx !== -1) window._fotosCarrito = window._fotosCarrito || {};
                 window._fotosCarrito[idx] = fotos;
             }
-            localStorage.setItem('carrito', JSON.stringify(carrito));
+            guardarCarrito();
             actualizarContadorCarrito();
 
             const colorPrimario = getComputedStyle(document.documentElement).getPropertyValue('--color-primario').trim() || '#ffc1ea';
