@@ -215,6 +215,7 @@ class Pago(models.Model):
     METODOS_PAGO = [
         ('flow', 'Flow'),
         ('mercadopago', 'MercadoPago'),
+        ('transferencia', 'Transferencia Bancaria'),
     ]
     
     ESTADOS_PAGO = [

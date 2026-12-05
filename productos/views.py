@@ -398,6 +398,14 @@ def procesar_pago(request):
                     return JsonResponse({'url': url_pago})
                 else:
                     return JsonResponse({'error': 'Error al crear pago con MercadoPago'}, status=500)
+            elif metodo_pago == 'transferencia':
+                Pago.objects.create(
+                    pedido=pedido,
+                    metodo='transferencia',
+                    estado='pendiente',
+                    monto=pedido.total,
+                )
+                return JsonResponse({'url': f'/pago/transferencia/?pedido={pedido.id}'})
             else:
                 return JsonResponse({'error': 'Método de pago no válido'}, status=400)
         except Exception as payment_error:
@@ -659,6 +667,16 @@ def pago_fallido(request):
 
 def pago_pendiente(request):
     return render(request, 'pago_pendiente.html')
+
+def transferencia_exitosa(request):
+    pedido = None
+    pedido_id = request.GET.get('pedido')
+    if pedido_id:
+        try:
+            pedido = Pedido.objects.get(id=pedido_id)
+        except Pedido.DoesNotExist:
+            pass
+    return render(request, 'transferencia_exitosa.html', {'pedido': pedido})
 
 
 def validar_cupon(request):

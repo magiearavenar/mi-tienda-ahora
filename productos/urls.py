@@ -48,6 +48,7 @@ urlpatterns = [
     path('pago/exitoso/', views.pago_exitoso, name='pago_exitoso'),
     path('descargar/<str:token>/', views.descargar_digital, name='descargar_digital'),
     path('regenerar-token/<int:token_id>/', views.regenerar_token, name='regenerar_token'),
+    path('pago/transferencia/', views.transferencia_exitosa, name='transferencia_exitosa'),
     path('pago/fallido/', views.pago_fallido, name='pago_fallido'),
     path('pago/pendiente/', views.pago_pendiente, name='pago_pendiente'),
     path('validar-cupon/', views.validar_cupon, name='validar_cupon'),
