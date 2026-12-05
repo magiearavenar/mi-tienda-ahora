@@ -254,7 +254,7 @@ var OPCIONES_DATA = {{ opciones_json|safe }};
 var fotosPersonalizacion = [];
 
 {% if producto.permite_foto %}
-var fotosPersonalizacion = [];
+var fotosPersonalizacion = []; // [{id, preview}]
 document.getElementById('zona-foto').addEventListener('click', function(e) {
     if (e.target.tagName !== 'BUTTON' && e.target.id !== 'foto-agregar' && e.target.parentElement.id !== 'foto-agregar')
         document.getElementById('foto-personalizacion').click();
@@ -266,35 +266,40 @@ document.getElementById('foto-agregar').addEventListener('click', function(e) {
 document.getElementById('foto-personalizacion').addEventListener('change', function() {
     var files = Array.from(this.files);
     var restantes = 10 - fotosPersonalizacion.length;
-    if (restantes <= 0) { alert('Ya tienes 10 fotos, quita alguna para agregar más.'); return; }
-    files.slice(0, restantes).forEach(function(file) {
-        comprimirFoto(file, function(base64, nombre) {
-            fotosPersonalizacion.push({ base64: base64, nombre: nombre });
-            renderPreviews();
-        });
+    if (restantes <= 0) { alert('Ya tienes 10 fotos.'); return; }
+    files.slice(0, restantes).forEach(function(file, i) {
+        var orden = fotosPersonalizacion.length + i;
+        var preview = URL.createObjectURL(file);
+        // Mostrar preview inmediatamente con estado "subiendo"
+        fotosPersonalizacion.push({ id: null, preview: preview, subiendo: true });
+        renderPreviews();
+        // Subir al servidor
+        var formData = new FormData();
+        formData.append('foto', file);
+        formData.append('orden', orden);
+        formData.append('csrfmiddlewaretoken', getCsrfToken());
+        fetch('/subir-foto-temp/', { method: 'POST', body: formData })
+            .then(r => r.json())
+            .then(data => {
+                var idx = fotosPersonalizacion.findIndex(f => f.preview === preview);
+                if (idx !== -1) {
+                    fotosPersonalizacion[idx].id = data.id;
+                    fotosPersonalizacion[idx].subiendo = false;
+                    renderPreviews();
+                }
+            })
+            .catch(function() {
+                var idx = fotosPersonalizacion.findIndex(f => f.preview === preview);
+                if (idx !== -1) fotosPersonalizacion.splice(idx, 1);
+                renderPreviews();
+                alert('Error subiendo foto, intenta de nuevo.');
+            });
     });
     this.value = '';
 });
-function comprimirFoto(file, callback) {
-    var reader = new FileReader();
-    reader.onload = function(e) {
-        var img = new Image();
-        img.onload = function() {
-            var canvas = document.createElement('canvas');
-            canvas.width = img.width;
-            canvas.height = img.height;
-            canvas.getContext('2d').drawImage(img, 0, 0);
-            var calidad = 0.92;
-            var base64;
-            do {
-                base64 = canvas.toDataURL('image/jpeg', calidad);
-                calidad -= 0.08;
-            } while (base64.length > 2 * 1024 * 1024 * 1.37 && calidad > 0.1);
-            callback(base64, file.name.replace(/\.[^.]+$/, '') + '.jpg');
-        };
-        img.src = e.target.result;
-    };
-    reader.readAsDataURL(file);
+function getCsrfToken() {
+    var c = document.cookie.split(';').find(c => c.trim().startsWith('csrftoken='));
+    return c ? c.trim().split('=')[1] : '';
 }
 function renderPreviews() {
     var container = document.getElementById('foto-previews');
@@ -305,8 +310,14 @@ function renderPreviews() {
         var wrap = document.createElement('div');
         wrap.style.cssText = 'position:relative;display:inline-block;';
         var img = document.createElement('img');
-        img.src = foto.base64;
-        img.style.cssText = 'height:90px;width:90px;object-fit:cover;border-radius:8px;border:2px solid #28a745;';
+        img.src = foto.preview;
+        img.style.cssText = 'height:90px;width:90px;object-fit:cover;border-radius:8px;border:2px solid ' + (foto.subiendo ? '#ffc107' : '#28a745') + ';';
+        if (foto.subiendo) {
+            var spin = document.createElement('div');
+            spin.style.cssText = 'position:absolute;inset:0;background:rgba(255,255,255,0.6);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:10px;color:#666;';
+            spin.textContent = 'Subiendo...';
+            wrap.appendChild(spin);
+        }
         var btn = document.createElement('button');
         btn.type = 'button';
         btn.innerHTML = '&times;';
@@ -391,8 +402,9 @@ function agregarAlCarritoConOpcion() {
     }
     var personalizacionField = document.getElementById('personalizacion');
     var personalizacion = personalizacionField ? personalizacionField.value.trim() : '';
-    if (fotosPersonalizacion.length > 0) {
-        agregarAlCarrito(PRODUCTO_ID, nombreProducto, precio, cantidad, personalizacion, null, PRODUCTO_DIGITAL, null, null, fotosPersonalizacion);
+    var fotoIds = fotosPersonalizacion.filter(f => f.id).map(f => f.id);
+    if (fotoIds.length > 0) {
+        agregarAlCarrito(PRODUCTO_ID, nombreProducto, precio, cantidad, personalizacion, null, PRODUCTO_DIGITAL, null, null, fotoIds);
     } else {
         agregarAlCarrito(PRODUCTO_ID, nombreProducto, precio, cantidad, personalizacion, null, PRODUCTO_DIGITAL);
     }

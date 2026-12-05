@@ -223,6 +223,17 @@ class ImagenPersonalizacion(models.Model):
     class Meta:
         ordering = ['orden']
 
+
+class FotoTemporal(models.Model):
+    """Foto subida antes del checkout, se asocia al DetallePedido al confirmar."""
+    imagen = models.ImageField(upload_to='personalizaciones/')
+    session_key = models.CharField(max_length=100)
+    orden = models.IntegerField(default=0)
+    fecha = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['orden']
+
 class Pago(models.Model):
     METODOS_PAGO = [
         ('flow', 'Flow'),

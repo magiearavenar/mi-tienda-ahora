@@ -604,8 +604,7 @@ function procesarPedido() {
         notas: document.getElementById('notas').value
     };
     
-    // Fotos: primero desde window (misma pestaña), luego sessionStorage (navegación)
-    const fotosGuardadas = window._fotosCarrito || JSON.parse(sessionStorage.getItem('_fotosCarrito') || '{}');
+    // Fotos: los IDs ya vienen dentro de cada item del carrito
     fetch('/procesar-pago/', {
         method: 'POST',
         headers: {
@@ -613,10 +612,7 @@ function procesarPedido() {
             'X-CSRFToken': getCookie('csrftoken')
         },
         body: JSON.stringify({
-            carrito: carrito.map((item, idx) => ({
-                ...item,
-                fotos_personalizacion: fotosGuardadas[idx] || []
-            })),
+            carrito: carrito,
             datosEnvio: datosEnvio,
             metodoPago: metodoPago
         })

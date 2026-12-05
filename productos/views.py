@@ -12,7 +12,7 @@ from django.db import models
 import json
 import requests
 import os
-from .models import Producto, Categoria, Tag, Pedido, DetallePedido, ImagenPersonalizacion, Pago, Slide, ConfiguracionSitio, SeccionCategoria, BannerFidelizacion, FooterConfig, SobreMi, Contacto, Informacion, Suscripcion, RedSocial, ImagenProducto, ProyectoPortafolio, InstagramConfig, Descuento, Resena, TokenDescarga, AgendaMes, OrdenHome
+from .models import Producto, Categoria, Tag, Pedido, DetallePedido, ImagenPersonalizacion, FotoTemporal, Pago, Slide, ConfiguracionSitio, SeccionCategoria, BannerFidelizacion, FooterConfig, SobreMi, Contacto, Informacion, Suscripcion, RedSocial, ImagenProducto, ProyectoPortafolio, InstagramConfig, Descuento, Resena, TokenDescarga, AgendaMes, OrdenHome
 from .services import MercadoPagoService
 from .instagram_service import InstagramService
 from .forms import RegistroForm
@@ -295,6 +295,24 @@ def productos_por_tag(request, tag_nombre):
         'banners': banners
     })
 
+@csrf_exempt
+@require_POST
+def subir_foto_temp(request):
+    """Sube una foto temporal antes del checkout y devuelve su ID."""
+    if not request.session.session_key:
+        request.session.create()
+    foto = request.FILES.get('foto')
+    orden = int(request.POST.get('orden', 0))
+    if not foto:
+        return JsonResponse({'error': 'No se recibió foto'}, status=400)
+    ft = FotoTemporal.objects.create(
+        imagen=foto,
+        session_key=request.session.session_key,
+        orden=orden
+    )
+    return JsonResponse({'id': ft.id, 'ok': True})
+
+
 def checkout(request):
     config = ConfiguracionSitio.objects.filter(activo=True).first()
     return render(request, 'checkout.html', {'config': config})
@@ -369,31 +387,23 @@ def procesar_pago(request):
                     precio=float(item['precio']),
                     personalizacion=personalizacion_texto
                 )
-                # Guardar fotos de personalización (hasta 10)
-                import base64
+                # Asociar fotos temporales al detalle
                 import logging
-                from django.core.files.base import ContentFile
                 logger_fotos = logging.getLogger(__name__)
-                fotos = item.get('fotos_personalizacion', [])
-                foto_b64 = item.get('foto_personalizacion')
-                if foto_b64 and not fotos:
-                    fotos = [{'base64': foto_b64, 'nombre': item.get('foto_nombre', 'foto.jpg')}]
-                logger_fotos.info(f'[FOTOS] Detalle {detalle.id} - fotos recibidas: {len(fotos)}')
-                for i, foto in enumerate(fotos[:10]):
-                    b64 = foto.get('base64', '')
-                    nombre = foto.get('nombre', f'foto_{i+1}.jpg')
-                    logger_fotos.info(f'[FOTOS] Foto {i} - tiene base64: {bool(b64)} - len: {len(b64)}')
-                    if b64 and ',' in b64:
-                        try:
-                            _, data_b64 = b64.split(',', 1)
-                            ImagenPersonalizacion.objects.create(
-                                detalle=detalle,
-                                imagen=ContentFile(base64.b64decode(data_b64), name=f'pedido_{pedido.id}_{i}_{nombre}'),
-                                orden=i
-                            )
-                            logger_fotos.info(f'[FOTOS] Foto {i} guardada OK')
-                        except Exception as e_foto:
-                            logger_fotos.error(f'[FOTOS] Error guardando foto {i}: {e_foto}')
+                foto_ids = item.get('foto_ids', [])
+                logger_fotos.info(f'[FOTOS] Detalle {detalle.id} - foto_ids recibidos: {foto_ids}')
+                for orden, foto_id in enumerate(foto_ids):
+                    try:
+                        ft = FotoTemporal.objects.get(id=foto_id)
+                        ImagenPersonalizacion.objects.create(
+                            detalle=detalle,
+                            imagen=ft.imagen,
+                            orden=orden
+                        )
+                        ft.delete()
+                        logger_fotos.info(f'[FOTOS] Foto {foto_id} asociada OK')
+                    except FotoTemporal.DoesNotExist:
+                        logger_fotos.warning(f'[FOTOS] FotoTemporal {foto_id} no encontrada')
                 # Descontar stock general
                 producto.stock = max(0, producto.stock - int(item['cantidad']))
                 producto.save(update_fields=['stock'])

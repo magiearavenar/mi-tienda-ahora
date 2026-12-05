@@ -477,7 +477,7 @@
             }
         }
         
-        function agregarAlCarrito(id, nombre, precio, cantidad = 1, personalizacion = '', event = null, esDigital = false, foto_b64 = null, foto_nombre = null, fotos = null) {
+        function agregarAlCarrito(id, nombre, precio, cantidad = 1, personalizacion = '', event = null, esDigital = false, foto_b64 = null, foto_nombre = null, foto_ids = null) {
             const item = carrito.find(p => p.id === id && p.nombre === nombre && p.personalizacion === personalizacion);
             if (item) {
                 item.cantidad += cantidad;
@@ -503,14 +503,10 @@
                     personalizacion: personalizacion,
                     imagen: null,
                     es_digital: esDigital || false,
+                    foto_ids: foto_ids || [],
                 });
             }
             // Fotos solo en variable global, nunca en storage
-            if (fotos && fotos.length > 0) {
-                const idx = carrito.length - 1;
-                window._fotosCarrito = window._fotosCarrito || {};
-                window._fotosCarrito[idx] = fotos;
-            }
             guardarCarrito();
             actualizarContadorCarrito();
 
