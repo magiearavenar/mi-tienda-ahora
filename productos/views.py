@@ -322,9 +322,21 @@ def procesar_pago(request):
         
         # Crear pedido
         total = sum(float(item['precio']) * int(item['cantidad']) for item in carrito)
+        direccion_completa = datos_envio.get('direccion', '')
+        if datos_envio.get('complemento'):
+            direccion_completa += ', ' + datos_envio['complemento']
         pedido = Pedido.objects.create(
             usuario=request.user if request.user.is_authenticated else None,
             email_cliente=email,
+            nombre_cliente=datos_envio.get('nombre', ''),
+            apellido_cliente=datos_envio.get('apellido', ''),
+            rut_cliente=datos_envio.get('rut', ''),
+            telefono_cliente=datos_envio.get('telefonoEnvio') or datos_envio.get('telefono', ''),
+            direccion_envio=direccion_completa,
+            ciudad_envio=datos_envio.get('ciudad', ''),
+            region_envio=datos_envio.get('region', ''),
+            tipo_envio=datos_envio.get('tipoEnvio', ''),
+            notas=datos_envio.get('notas', ''),
             total=total,
             estado='pendiente'
         )
@@ -333,12 +345,22 @@ def procesar_pago(request):
         for item in carrito:
             try:
                 producto = Producto.objects.get(id=item['id'])
+                # Construir texto de personalización incluyendo el nombre del item (variantes/opciones)
+                personalizacion_texto = item.get('personalizacion', '') or ''
+                nombre_item = item.get('nombre', '')
+                nombre_producto_base = producto.nombre
+                # Si el nombre del item tiene info extra (variantes/opciones), guardarla
+                if nombre_item and nombre_item != nombre_producto_base:
+                    extra = nombre_item[len(nombre_producto_base):].strip(' -')
+                    if extra:
+                        personalizacion_texto = (extra + ('\n' + personalizacion_texto if personalizacion_texto else ''))
+
                 detalle = DetallePedido.objects.create(
                     pedido=pedido,
                     producto=producto,
                     cantidad=int(item['cantidad']),
                     precio=float(item['precio']),
-                    personalizacion=item.get('personalizacion', '')
+                    personalizacion=personalizacion_texto
                 )
                 # Guardar imagen de personalización si existe
                 foto_b64 = item.get('foto_personalizacion')
@@ -346,10 +368,10 @@ def procesar_pago(request):
                 if foto_b64 and ',' in foto_b64:
                     import base64
                     from django.core.files.base import ContentFile
-                    header, data = foto_b64.split(',', 1)
+                    header, data_b64 = foto_b64.split(',', 1)
                     detalle.imagen_personalizacion.save(
                         f'pedido_{pedido.id}_{foto_nombre}',
-                        ContentFile(base64.b64decode(data)),
+                        ContentFile(base64.b64decode(data_b64)),
                         save=True
                     )
                 # Descontar stock general

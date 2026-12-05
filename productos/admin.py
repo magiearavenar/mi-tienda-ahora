@@ -612,11 +612,30 @@ class DetallePedidoInline(admin.TabularInline):
 
 @admin.register(Pedido)
 class PedidoAdmin(admin.ModelAdmin):
-    list_display = ['id', 'usuario', 'total', 'estado', 'fecha']
+    list_display = ['id', 'nombre_completo', 'email_cliente', 'telefono_cliente', 'total', 'estado', 'fecha']
     list_filter = ['estado', 'fecha']
-    search_fields = ['id', 'usuario__username']
+    search_fields = ['id', 'usuario__username', 'email_cliente', 'nombre_cliente', 'apellido_cliente', 'rut_cliente']
     readonly_fields = ['fecha']
     inlines = [DetallePedidoInline]
+    fieldsets = (
+        ('Estado del Pedido', {
+            'fields': ('estado', 'total', 'fecha')
+        }),
+        ('Datos del Cliente', {
+            'fields': ('usuario', 'nombre_cliente', 'apellido_cliente', 'rut_cliente', 'email_cliente', 'telefono_cliente')
+        }),
+        ('Envío', {
+            'fields': ('tipo_envio', 'region_envio', 'ciudad_envio', 'direccion_envio')
+        }),
+        ('Notas', {
+            'fields': ('notas',)
+        }),
+    )
+
+    def nombre_completo(self, obj):
+        nombre = f'{obj.nombre_cliente} {obj.apellido_cliente}'.strip()
+        return nombre or (obj.usuario.username if obj.usuario else 'Invitado')
+    nombre_completo.short_description = 'Cliente'
 
 @admin.register(Pago)
 class PagoAdmin(admin.ModelAdmin):
