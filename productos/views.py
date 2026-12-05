@@ -12,7 +12,7 @@ from django.db import models
 import json
 import requests
 import os
-from .models import Producto, Categoria, Tag, Pedido, DetallePedido, Pago, Slide, ConfiguracionSitio, SeccionCategoria, BannerFidelizacion, FooterConfig, SobreMi, Contacto, Informacion, Suscripcion, RedSocial, ImagenProducto, ProyectoPortafolio, InstagramConfig, Descuento, Resena, TokenDescarga, AgendaMes, OrdenHome
+from .models import Producto, Categoria, Tag, Pedido, DetallePedido, ImagenPersonalizacion, Pago, Slide, ConfiguracionSitio, SeccionCategoria, BannerFidelizacion, FooterConfig, SobreMi, Contacto, Informacion, Suscripcion, RedSocial, ImagenProducto, ProyectoPortafolio, InstagramConfig, Descuento, Resena, TokenDescarga, AgendaMes, OrdenHome
 from .services import MercadoPagoService
 from .instagram_service import InstagramService
 from .forms import RegistroForm
@@ -362,18 +362,24 @@ def procesar_pago(request):
                     precio=float(item['precio']),
                     personalizacion=personalizacion_texto
                 )
-                # Guardar imagen de personalización si existe
+                # Guardar fotos de personalización (hasta 10)
+                import base64
+                from django.core.files.base import ContentFile
+                fotos = item.get('fotos_personalizacion', [])
+                # compatibilidad con campo anterior de una sola foto
                 foto_b64 = item.get('foto_personalizacion')
-                foto_nombre = item.get('foto_nombre', 'foto.jpg')
-                if foto_b64 and ',' in foto_b64:
-                    import base64
-                    from django.core.files.base import ContentFile
-                    header, data_b64 = foto_b64.split(',', 1)
-                    detalle.imagen_personalizacion.save(
-                        f'pedido_{pedido.id}_{foto_nombre}',
-                        ContentFile(base64.b64decode(data_b64)),
-                        save=True
-                    )
+                if foto_b64 and not fotos:
+                    fotos = [{'base64': foto_b64, 'nombre': item.get('foto_nombre', 'foto.jpg')}]
+                for i, foto in enumerate(fotos[:10]):
+                    b64 = foto.get('base64', '')
+                    nombre = foto.get('nombre', f'foto_{i+1}.jpg')
+                    if b64 and ',' in b64:
+                        _, data_b64 = b64.split(',', 1)
+                        ImagenPersonalizacion.objects.create(
+                            detalle=detalle,
+                            imagen=ContentFile(base64.b64decode(data_b64), name=f'pedido_{pedido.id}_{i}_{nombre}'),
+                            orden=i
+                        )
                 # Descontar stock general
                 producto.stock = max(0, producto.stock - int(item['cantidad']))
                 producto.save(update_fields=['stock'])

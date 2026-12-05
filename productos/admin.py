@@ -11,7 +11,7 @@ from django.contrib.auth.models import User
 from django.contrib.admin.models import LogEntry
 from PIL import Image
 import io
-from .models import Producto, Categoria, Tag, Slide, ConfiguracionSitio, SeccionCategoria, BannerFidelizacion, FooterConfig, SobreMi, Contacto, Informacion, Suscripcion, RedSocial, ImagenProducto, OpcionProducto, Pago, Pedido, DetallePedido, InstagramConfig, ProyectoPortafolio, VarianteAtributo, VarianteValor, Descuento, ImagenInterior, Resena, AgendaMes
+from .models import Producto, Categoria, Tag, Slide, ConfiguracionSitio, SeccionCategoria, BannerFidelizacion, FooterConfig, SobreMi, Contacto, Informacion, Suscripcion, RedSocial, ImagenProducto, OpcionProducto, Pago, Pedido, DetallePedido, ImagenPersonalizacion, InstagramConfig, ProyectoPortafolio, VarianteAtributo, VarianteValor, Descuento, ImagenInterior, Resena, AgendaMes
 from .widgets import ColorPickerWidget
 from .image_widgets import DragDropImageWidget
 
@@ -598,17 +598,23 @@ class SeccionCategoriaAdmin(admin.ModelAdmin):
 class DetallePedidoInline(admin.TabularInline):
     model = DetallePedido
     extra = 0
-    readonly_fields = ['producto', 'cantidad', 'precio', 'personalizacion', 'ver_imagen']
+    readonly_fields = ['producto', 'cantidad', 'precio', 'personalizacion', 'ver_imagenes']
 
-    def ver_imagen(self, obj):
-        if obj.imagen_personalizacion:
-            return format_html(
-                '<a href="{}" target="_blank"><img src="{}" style="height:80px;border-radius:6px;"></a>',
-                obj.imagen_personalizacion.url,
-                obj.imagen_personalizacion.url
-            )
-        return '-'
-    ver_imagen.short_description = 'Foto cliente'
+    def ver_imagenes(self, obj):
+        imgs = obj.imagenes_personalizacion.all()
+        if not imgs:
+            # compatibilidad con campo anterior
+            if obj.imagen_personalizacion:
+                return format_html(
+                    '<a href="{}" target="_blank"><img src="{}" style="height:80px;border-radius:6px;"></a>',
+                    obj.imagen_personalizacion.url, obj.imagen_personalizacion.url
+                )
+            return '-'
+        html = ''
+        for img in imgs:
+            html += f'<a href="{img.imagen.url}" target="_blank"><img src="{img.imagen.url}" style="height:80px;border-radius:6px;margin-right:4px;"></a>'
+        return format_html(html)
+    ver_imagenes.short_description = 'Fotos cliente'
 
 @admin.register(Pedido)
 class PedidoAdmin(admin.ModelAdmin):

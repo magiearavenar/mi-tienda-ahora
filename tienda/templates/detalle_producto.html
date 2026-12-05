@@ -146,19 +146,18 @@
             {% endif %}
             {% if producto.permite_foto %}
             <div class="mb-4">
-                <label class="form-label">{{ producto.texto_foto|default:'Sube tu foto de referencia' }} <small class="text-muted">(opcional)</small></label>
+                <label class="form-label">{{ producto.texto_foto|default:'Sube tus fotos de referencia' }} <small class="text-muted">(opcional, máx. 10)</small></label>
                 {% if producto.placeholder_foto %}<small class="d-block text-muted mb-2">{{ producto.placeholder_foto }}</small>{% endif %}
                 <div id="zona-foto" style="border:2px dashed #ccc;border-radius:10px;padding:1.5rem;text-align:center;cursor:pointer;transition:border-color 0.2s;">
-                    <input type="file" id="foto-personalizacion" accept="image/*" style="display:none;">
-                    <div id="foto-preview-container" style="display:none;">
-                        <img id="foto-preview" style="max-height:150px;border-radius:8px;margin-bottom:0.5rem;">
-                        <br>
-                        <button type="button" onclick="quitarFoto()" class="btn btn-sm btn-outline-danger mt-1">Quitar foto</button>
-                    </div>
+                    <input type="file" id="foto-personalizacion" accept="image/*" multiple style="display:none;">
+                    <div id="foto-previews" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:0.5rem;"></div>
                     <div id="foto-placeholder">
                         <i class="fas fa-camera fa-2x text-muted mb-2"></i>
-                        <p class="text-muted mb-0" style="font-size:0.9rem;">Haz clic para subir tu foto</p>
-                        <small class="text-muted">JPG, PNG — máx. 5MB</small>
+                        <p class="text-muted mb-0" style="font-size:0.9rem;">Haz clic para subir tus fotos</p>
+                        <small class="text-muted">JPG, PNG — hasta 10 fotos</small>
+                    </div>
+                    <div id="foto-agregar" style="display:none;margin-top:0.5rem;">
+                        <small class="text-muted" style="cursor:pointer;text-decoration:underline;">+ Agregar más fotos</small>
                     </div>
                 </div>
             </div>
@@ -252,32 +251,74 @@ var PRODUCTO_ID = {{ producto.id }};
 var PRODUCTO_DIGITAL = {{ producto.es_digital|yesno:'true,false' }};
 var PRECIO_BASE = {{ producto.precio|floatformat:"-2" }};
 var OPCIONES_DATA = {{ opciones_json|safe }};
-var fotoPersonalizacion = null;
+var fotosPersonalizacion = [];
 
 {% if producto.permite_foto %}
+var fotosPersonalizacion = [];
 document.getElementById('zona-foto').addEventListener('click', function(e) {
-    if (e.target.tagName !== 'BUTTON') document.getElementById('foto-personalizacion').click();
+    if (e.target.tagName !== 'BUTTON' && e.target.id !== 'foto-agregar' && e.target.parentElement.id !== 'foto-agregar')
+        document.getElementById('foto-personalizacion').click();
+});
+document.getElementById('foto-agregar').addEventListener('click', function(e) {
+    e.stopPropagation();
+    document.getElementById('foto-personalizacion').click();
 });
 document.getElementById('foto-personalizacion').addEventListener('change', function() {
-    var file = this.files[0];
-    if (!file) return;
-    if (file.size > 5 * 1024 * 1024) { alert('La foto no puede superar 5MB'); return; }
-    fotoPersonalizacion = file;
+    var files = Array.from(this.files);
+    var restantes = 10 - fotosPersonalizacion.length;
+    if (restantes <= 0) { alert('Ya tienes 10 fotos, quita alguna para agregar más.'); return; }
+    files.slice(0, restantes).forEach(function(file) {
+        comprimirFoto(file, function(base64, nombre) {
+            fotosPersonalizacion.push({ base64: base64, nombre: nombre });
+            renderPreviews();
+        });
+    });
+    this.value = '';
+});
+function comprimirFoto(file, callback) {
     var reader = new FileReader();
     reader.onload = function(e) {
-        document.getElementById('foto-preview').src = e.target.result;
-        document.getElementById('foto-preview-container').style.display = 'block';
-        document.getElementById('foto-placeholder').style.display = 'none';
-        document.getElementById('zona-foto').style.borderColor = '#28a745';
+        var img = new Image();
+        img.onload = function() {
+            var canvas = document.createElement('canvas');
+            canvas.width = img.width;
+            canvas.height = img.height;
+            canvas.getContext('2d').drawImage(img, 0, 0);
+            var calidad = 0.92;
+            var base64;
+            do {
+                base64 = canvas.toDataURL('image/jpeg', calidad);
+                calidad -= 0.08;
+            } while (base64.length > 2 * 1024 * 1024 * 1.37 && calidad > 0.1);
+            callback(base64, file.name.replace(/\.[^.]+$/, '') + '.jpg');
+        };
+        img.src = e.target.result;
     };
     reader.readAsDataURL(file);
-});
-function quitarFoto() {
-    fotoPersonalizacion = null;
-    document.getElementById('foto-personalizacion').value = '';
-    document.getElementById('foto-preview-container').style.display = 'none';
-    document.getElementById('foto-placeholder').style.display = 'block';
-    document.getElementById('zona-foto').style.borderColor = '#ccc';
+}
+function renderPreviews() {
+    var container = document.getElementById('foto-previews');
+    var placeholder = document.getElementById('foto-placeholder');
+    var agregar = document.getElementById('foto-agregar');
+    container.innerHTML = '';
+    fotosPersonalizacion.forEach(function(foto, i) {
+        var wrap = document.createElement('div');
+        wrap.style.cssText = 'position:relative;display:inline-block;';
+        var img = document.createElement('img');
+        img.src = foto.base64;
+        img.style.cssText = 'height:90px;width:90px;object-fit:cover;border-radius:8px;border:2px solid #28a745;';
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.innerHTML = '&times;';
+        btn.style.cssText = 'position:absolute;top:-6px;right:-6px;background:#dc3545;color:#fff;border:none;border-radius:50%;width:20px;height:20px;font-size:12px;line-height:1;cursor:pointer;padding:0;';
+        btn.onclick = function(e) { e.stopPropagation(); fotosPersonalizacion.splice(i, 1); renderPreviews(); };
+        wrap.appendChild(img);
+        wrap.appendChild(btn);
+        container.appendChild(wrap);
+    });
+    placeholder.style.display = fotosPersonalizacion.length === 0 ? 'block' : 'none';
+    agregar.style.display = fotosPersonalizacion.length > 0 && fotosPersonalizacion.length < 10 ? 'block' : 'none';
+    document.getElementById('zona-foto').style.borderColor = fotosPersonalizacion.length > 0 ? '#28a745' : '#ccc';
 }
 {% endif %}
 
@@ -350,12 +391,8 @@ function agregarAlCarritoConOpcion() {
     }
     var personalizacionField = document.getElementById('personalizacion');
     var personalizacion = personalizacionField ? personalizacionField.value.trim() : '';
-    if (fotoPersonalizacion) {
-        var reader = new FileReader();
-        reader.onload = function(e) {
-            agregarAlCarrito(PRODUCTO_ID, nombreProducto, precio, cantidad, personalizacion, null, PRODUCTO_DIGITAL, e.target.result, fotoPersonalizacion.name);
-        };
-        reader.readAsDataURL(fotoPersonalizacion);
+    if (fotosPersonalizacion.length > 0) {
+        agregarAlCarrito(PRODUCTO_ID, nombreProducto, precio, cantidad, personalizacion, null, PRODUCTO_DIGITAL, null, null, fotosPersonalizacion);
     } else {
         agregarAlCarrito(PRODUCTO_ID, nombreProducto, precio, cantidad, personalizacion, null, PRODUCTO_DIGITAL);
     }

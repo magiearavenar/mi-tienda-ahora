@@ -457,7 +457,7 @@
             }
         }
         
-        function agregarAlCarrito(id, nombre, precio, cantidad = 1, personalizacion = '', event = null, esDigital = false, foto_b64 = null, foto_nombre = null) {
+        function agregarAlCarrito(id, nombre, precio, cantidad = 1, personalizacion = '', event = null, esDigital = false, foto_b64 = null, foto_nombre = null, fotos = null) {
             const item = carrito.find(p => p.id === id && p.nombre === nombre && p.personalizacion === personalizacion);
             if (item) {
                 item.cantidad += cantidad;
@@ -483,8 +483,7 @@
                     personalizacion: personalizacion,
                     imagen: null,
                     es_digital: esDigital || false,
-                    foto_personalizacion: foto_b64 || null,
-                    foto_nombre: foto_nombre || null
+                    fotos_personalizacion: fotos || (foto_b64 ? [{ base64: foto_b64, nombre: foto_nombre || 'foto.jpg' }] : []),
                 });
             }
             localStorage.setItem('carrito', JSON.stringify(carrito));

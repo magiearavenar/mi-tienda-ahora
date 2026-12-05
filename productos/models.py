@@ -207,9 +207,21 @@ class DetallePedido(models.Model):
     precio = models.DecimalField(max_digits=10, decimal_places=2)
     personalizacion = models.TextField(blank=True, help_text='Texto de personalización del cliente')
     imagen_personalizacion = models.ImageField(upload_to='personalizaciones/', blank=True, null=True, help_text='Imagen subida por el cliente')
-    
+
     def __str__(self):
         return f"{self.producto.nombre} x{self.cantidad}"
+
+
+class ImagenPersonalizacion(models.Model):
+    detalle = models.ForeignKey(DetallePedido, on_delete=models.CASCADE, related_name='imagenes_personalizacion')
+    imagen = models.ImageField(upload_to='personalizaciones/')
+    orden = models.IntegerField(default=0)
+
+    def __str__(self):
+        return f'Foto {self.orden + 1} — {self.detalle}'
+
+    class Meta:
+        ordering = ['orden']
 
 class Pago(models.Model):
     METODOS_PAGO = [
