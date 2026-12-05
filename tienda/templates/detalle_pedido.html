@@ -41,6 +41,17 @@
                             {% if detalle.personalizacion %}
                                 <br><small class="text-muted">{{ detalle.personalizacion }}</small>
                             {% endif %}
+                            {% with fotos=detalle.imagenes_personalizacion.all %}
+                            {% if fotos %}
+                                <div class="d-flex flex-wrap gap-1 mt-2">
+                                {% for foto in fotos %}
+                                    <a href="{{ foto.imagen.url }}" target="_blank">
+                                        <img src="{{ foto.imagen.url }}" style="height:60px;width:60px;object-fit:cover;border-radius:6px;border:1px solid #ddd;">
+                                    </a>
+                                {% endfor %}
+                                </div>
+                            {% endif %}
+                            {% endwith %}
                         </td>
                         <td>{{ detalle.cantidad }}</td>
                         <td>${{ detalle.precio|floatformat:0 }}</td>
