@@ -505,14 +505,11 @@
                     es_digital: esDigital || false,
                 });
             }
-            // Guardar fotos en sessionStorage (sobrevive navegación, no llena localStorage)
+            // Fotos solo en variable global, nunca en storage
             if (fotos && fotos.length > 0) {
                 const idx = carrito.length - 1;
-                try {
-                    const fotosGuardadas = JSON.parse(sessionStorage.getItem('_fotosCarrito') || '{}');
-                    fotosGuardadas[idx] = fotos;
-                    sessionStorage.setItem('_fotosCarrito', JSON.stringify(fotosGuardadas));
-                } catch(e) { console.warn('No se pudieron guardar fotos en sessionStorage', e); }
+                window._fotosCarrito = window._fotosCarrito || {};
+                window._fotosCarrito[idx] = fotos;
             }
             guardarCarrito();
             actualizarContadorCarrito();

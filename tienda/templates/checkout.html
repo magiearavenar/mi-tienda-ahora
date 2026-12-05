@@ -604,8 +604,8 @@ function procesarPedido() {
         notas: document.getElementById('notas').value
     };
     
-    // Procesar pago
-    const fotosGuardadas = JSON.parse(sessionStorage.getItem('_fotosCarrito') || '{}');
+    // Fotos: primero desde window (misma pestaña), luego sessionStorage (navegación)
+    const fotosGuardadas = window._fotosCarrito || JSON.parse(sessionStorage.getItem('_fotosCarrito') || '{}');
     fetch('/procesar-pago/', {
         method: 'POST',
         headers: {
@@ -626,6 +626,7 @@ function procesarPedido() {
         if (data.url) {
             localStorage.removeItem('carrito');
             sessionStorage.removeItem('_fotosCarrito');
+            window._fotosCarrito = {};
             window.location.href = data.url;
         } else {
             alert(data.error || 'Error al procesar el pago');

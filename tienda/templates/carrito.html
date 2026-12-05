@@ -308,13 +308,44 @@ function procederPago() {
         return;
     }
     {% if not user.is_authenticated %}
-    // Redirigir al login si no está autenticado
     if (confirm('Debes iniciar sesión para continuar con tu compra. ¿Ir al login?')) {
         window.location.href = '/login/?next=/checkout/';
     }
     return;
     {% endif %}
+    // Pasar fotos al checkout via sessionStorage con compresión extra si es necesario
+    if (window._fotosCarrito && Object.keys(window._fotosCarrito).length > 0) {
+        try {
+            sessionStorage.setItem('_fotosCarrito', JSON.stringify(window._fotosCarrito));
+        } catch(e) {
+            // Si no caben, comprimir más las fotos antes de guardar
+            const fotosReducidas = {};
+            Object.keys(window._fotosCarrito).forEach(idx => {
+                fotosReducidas[idx] = window._fotosCarrito[idx].map(f => ({
+                    ...f,
+                    base64: reducirCalidad(f.base64, 0.4)
+                }));
+            });
+            try {
+                sessionStorage.setItem('_fotosCarrito', JSON.stringify(fotosReducidas));
+            } catch(e2) {
+                console.warn('Fotos demasiado grandes, se enviarán sin fotos');
+            }
+        }
+    }
     window.location.href = '/checkout/';
+}
+
+function reducirCalidad(base64, calidad) {
+    try {
+        var img = new Image();
+        var canvas = document.createElement('canvas');
+        img.src = base64;
+        canvas.width = img.width || 800;
+        canvas.height = img.height || 600;
+        canvas.getContext('2d').drawImage(img, 0, 0);
+        return canvas.toDataURL('image/jpeg', calidad);
+    } catch(e) { return base64; }
 }
 
 function confirmarPago() {
