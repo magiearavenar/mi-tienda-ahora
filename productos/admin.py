@@ -599,22 +599,30 @@ class DetallePedidoInline(admin.TabularInline):
     model = DetallePedido
     extra = 0
     readonly_fields = ['producto', 'cantidad', 'precio', 'personalizacion', 'ver_imagenes']
+    fields = ['producto', 'cantidad', 'precio', 'personalizacion', 'ver_imagenes']
 
     def ver_imagenes(self, obj):
         imgs = obj.imagenes_personalizacion.all()
         if not imgs:
-            # compatibilidad con campo anterior
             if obj.imagen_personalizacion:
                 return format_html(
-                    '<a href="{}" target="_blank"><img src="{}" style="height:80px;border-radius:6px;"></a>',
+                    '<a href="{}" target="_blank" style="display:inline-block;margin:2px;">'
+                    '<img src="{}" style="height:100px;border-radius:6px;border:1px solid #ddd;">'
+                    '<br><small>Descargar</small></a>',
                     obj.imagen_personalizacion.url, obj.imagen_personalizacion.url
                 )
             return '-'
         html = ''
-        for img in imgs:
-            html += f'<a href="{img.imagen.url}" target="_blank"><img src="{img.imagen.url}" style="height:80px;border-radius:6px;margin-right:4px;"></a>'
-        return format_html(html)
-    ver_imagenes.short_description = 'Fotos cliente'
+        for i, img in enumerate(imgs):
+            html += (
+                f'<a href="{img.imagen.url}" target="_blank" download '
+                f'style="display:inline-block;margin:4px;text-align:center;text-decoration:none;">'
+                f'<img src="{img.imagen.url}" style="height:120px;width:120px;object-fit:cover;'
+                f'border-radius:8px;border:2px solid #ddd;display:block;">'
+                f'<small style="color:#666;">Foto {i+1} ⬇</small></a>'
+            )
+        return format_html('<div style="display:flex;flex-wrap:wrap;gap:4px;">{}</div>', mark_safe(html))
+    ver_imagenes.short_description = 'Fotos del cliente'
 
 @admin.register(Pedido)
 class PedidoAdmin(admin.ModelAdmin):
