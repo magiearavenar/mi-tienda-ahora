@@ -605,6 +605,7 @@ function procesarPedido() {
     };
     
     // Procesar pago
+    const fotosGuardadas = JSON.parse(sessionStorage.getItem('_fotosCarrito') || '{}');
     fetch('/procesar-pago/', {
         method: 'POST',
         headers: {
@@ -614,7 +615,7 @@ function procesarPedido() {
         body: JSON.stringify({
             carrito: carrito.map((item, idx) => ({
                 ...item,
-                fotos_personalizacion: (window._fotosCarrito && window._fotosCarrito[idx]) || []
+                fotos_personalizacion: fotosGuardadas[idx] || []
             })),
             datosEnvio: datosEnvio,
             metodoPago: metodoPago
@@ -624,6 +625,7 @@ function procesarPedido() {
     .then(data => {
         if (data.url) {
             localStorage.removeItem('carrito');
+            sessionStorage.removeItem('_fotosCarrito');
             window.location.href = data.url;
         } else {
             alert(data.error || 'Error al procesar el pago');
