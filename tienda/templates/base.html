@@ -483,8 +483,13 @@
                     personalizacion: personalizacion,
                     imagen: null,
                     es_digital: esDigital || false,
-                    fotos_personalizacion: fotos || (foto_b64 ? [{ base64: foto_b64, nombre: foto_nombre || 'foto.jpg' }] : []),
                 });
+            }
+            // Guardar fotos solo en memoria, nunca en localStorage
+            if (fotos && fotos.length > 0) {
+                const idx = carrito.findIndex(p => p.id === id && p.nombre === nombre && p.personalizacion === personalizacion);
+                if (idx !== -1) window._fotosCarrito = window._fotosCarrito || {};
+                window._fotosCarrito[idx] = fotos;
             }
             localStorage.setItem('carrito', JSON.stringify(carrito));
             actualizarContadorCarrito();

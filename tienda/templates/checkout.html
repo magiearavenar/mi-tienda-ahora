@@ -612,7 +612,10 @@ function procesarPedido() {
             'X-CSRFToken': getCookie('csrftoken')
         },
         body: JSON.stringify({
-            carrito: carrito,
+            carrito: carrito.map((item, idx) => ({
+                ...item,
+                fotos_personalizacion: (window._fotosCarrito && window._fotosCarrito[idx]) || []
+            })),
             datosEnvio: datosEnvio,
             metodoPago: metodoPago
         })
