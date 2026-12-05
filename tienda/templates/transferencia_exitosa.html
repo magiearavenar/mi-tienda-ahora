@@ -1,54 +1,99 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<div class="container py-5" style="max-width:650px;">
+<div class="container py-5" style="max-width:680px;">
+
     <div class="text-center mb-4">
         <i class="fas fa-check-circle" style="font-size:4rem;color:#28a745;"></i>
         <h2 class="mt-3 fw-bold">¡Pedido recibido!</h2>
-        <p class="text-muted">Tu pedido fue registrado correctamente. Está pendiente de pago.</p>
+        <p class="text-muted">Tu pago fue procesado correctamente. ¡Gracias por tu compra!</p>
     </div>
 
     {% if pedido %}
-    <div class="card mb-4">
+
+    <!-- Resumen del pedido -->
+    <div class="card mb-3">
+        <div class="card-header fw-bold">
+            <i class="fas fa-shopping-bag me-2"></i>Pedido #{{ pedido.id }}
+        </div>
         <div class="card-body">
-            <h5 class="card-title mb-3">Resumen del pedido #{{ pedido.id }}</h5>
             {% for detalle in pedido.detalles.all %}
-            <div class="d-flex justify-content-between mb-1">
-                <span>{{ detalle.producto.nombre }} x{{ detalle.cantidad }}</span>
-                <span>${{ detalle.precio|floatformat:0 }}</span>
+            <div class="d-flex justify-content-between mb-2">
+                <span>
+                    {{ detalle.producto.nombre }}
+                    {% if detalle.personalizacion %}
+                        <br><small class="text-muted">{{ detalle.personalizacion }}</small>
+                    {% endif %}
+                    <small class="text-muted ms-1">x{{ detalle.cantidad }}</small>
+                </span>
+                <span class="fw-semibold">${{ detalle.precio|floatformat:0 }}</span>
             </div>
             {% endfor %}
             <hr>
-            <div class="d-flex justify-content-between fw-bold">
-                <span>Total</span>
+            <div class="d-flex justify-content-between fw-bold fs-5">
+                <span>Total pagado</span>
                 <span>${{ pedido.total|floatformat:0 }}</span>
             </div>
         </div>
     </div>
+
+    <!-- Datos de envío -->
+    {% if pedido.tipo_envio != 'digital' %}
+    <div class="card mb-3">
+        <div class="card-header fw-bold">
+            <i class="fas fa-truck me-2"></i>Datos de envío
+        </div>
+        <div class="card-body">
+            {% if pedido.nombre_cliente %}
+            <p class="mb-1"><strong>Destinatario:</strong> {{ pedido.nombre_cliente }} {{ pedido.apellido_cliente }}</p>
+            {% endif %}
+            {% if pedido.tipo_envio == 'retiro' %}
+            <p class="mb-1"><strong>Método:</strong> Retiro en tienda (Sólo Valparaíso)</p>
+            {% else %}
+            <p class="mb-1"><strong>Método:</strong> {{ pedido.tipo_envio|capfirst }}</p>
+            {% if pedido.direccion_envio %}
+            <p class="mb-1"><strong>Dirección:</strong> {{ pedido.direccion_envio }}</p>
+            {% endif %}
+            {% if pedido.ciudad_envio %}
+            <p class="mb-1"><strong>Comuna:</strong> {{ pedido.ciudad_envio }}</p>
+            {% endif %}
+            {% if pedido.region_envio %}
+            <p class="mb-0"><strong>Región:</strong> {{ pedido.region_envio }}</p>
+            {% endif %}
+            {% endif %}
+        </div>
+    </div>
     {% endif %}
 
-    <div class="card border-warning mb-4">
+    {% endif %}
+
+    <!-- Contacto -->
+    <div class="card mb-4 border-0" style="background:#f8f4ff;">
         <div class="card-body">
-            <h5 class="card-title"><i class="fas fa-university me-2 text-warning"></i>Datos para la transferencia</h5>
-            <p class="mb-1"><strong>Banco:</strong> Banco Estado</p>
-            <p class="mb-1"><strong>Tipo de cuenta:</strong> Cuenta Corriente</p>
-            <p class="mb-1"><strong>Número de cuenta:</strong> 123456789</p>
-            <p class="mb-1"><strong>RUT:</strong> 12.345.678-9</p>
-            <p class="mb-1"><strong>Nombre:</strong> Mundo Magie</p>
-            <p class="mb-1"><strong>Email:</strong> contacto@mundomagie.cl</p>
-            {% if pedido %}
-            <p class="mb-0"><strong>Monto:</strong> ${{ pedido.total|floatformat:0 }}</p>
+            <h6 class="fw-bold mb-3"><i class="fas fa-headset me-2"></i>¿Tienes alguna duda?</h6>
+            {% if contacto %}
+                {% if contacto.email %}
+                <p class="mb-2">
+                    <i class="fas fa-envelope me-2 text-muted"></i>
+                    <a href="mailto:{{ contacto.email }}">{{ contacto.email }}</a>
+                </p>
+                {% endif %}
+                {% if contacto.whatsapp %}
+                <p class="mb-0">
+                    <i class="fab fa-whatsapp me-2" style="color:#25d366;"></i>
+                    <a href="https://wa.me/{{ contacto.whatsapp }}?text=Hola!%20Tengo%20una%20consulta%20sobre%20mi%20pedido%20%23{% if pedido %}{{ pedido.id }}{% endif %}" target="_blank">
+                        Escríbenos por WhatsApp
+                    </a>
+                </p>
+                {% endif %}
+            {% else %}
+                <p class="mb-0 text-muted">Contáctanos si tienes alguna consulta sobre tu pedido.</p>
             {% endif %}
         </div>
     </div>
 
-    <div class="alert alert-info">
-        <i class="fas fa-info-circle me-2"></i>
-        Una vez realizada la transferencia, envíanos el comprobante a <strong>contacto@mundomagie.cl</strong> indicando tu número de pedido <strong>#{{ pedido.id }}</strong>. Procesaremos tu pedido a la brevedad.
-    </div>
-
-    <div class="text-center mt-4">
-        <a href="/" class="btn btn-primary">Volver a la tienda</a>
+    <div class="text-center">
+        <a href="/" class="btn btn-primary px-4">Volver a la tienda</a>
     </div>
 </div>
 {% endblock %}

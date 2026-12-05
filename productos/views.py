@@ -706,7 +706,8 @@ def transferencia_exitosa(request):
             pedido = Pedido.objects.get(id=pedido_id)
         except Pedido.DoesNotExist:
             pass
-    return render(request, 'transferencia_exitosa.html', {'pedido': pedido})
+    contacto = Contacto.objects.filter(activo=True).first()
+    return render(request, 'transferencia_exitosa.html', {'pedido': pedido, 'contacto': contacto})
 
 
 def validar_cupon(request):

@@ -28,7 +28,7 @@ class MercadoPagoService:
                     "email": email
                 },
                 "back_urls": {
-                    "success": settings.SITE_URL + reverse('pago_exitoso'),
+                    "success": settings.SITE_URL + f"/pago/transferencia/?pedido={pedido.id}",
                     "failure": settings.SITE_URL + reverse('pago_fallido'),
                     "pending": settings.SITE_URL + reverse('pago_pendiente')
                 },

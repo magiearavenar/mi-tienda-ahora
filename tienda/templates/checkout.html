@@ -178,15 +178,6 @@
                                 <i class="fab fa-cc-mastercard me-2"></i>MercadoPago
                             </label>
                         </div>
-                        <div class="form-check mb-3">
-                            <input class="form-check-input" type="radio" name="metodoPago" id="transferencia" value="transferencia">
-                            <label class="form-check-label" for="transferencia">
-                                <i class="fas fa-university me-2"></i>Transferencia Bancaria
-                            </label>
-                        </div>
-                    </div>
-                    <div id="info-transferencia" style="display:none;" class="alert alert-info mt-2" style="font-size:0.9rem;">
-                        <i class="fas fa-info-circle me-1"></i> Te enviaremos los datos bancarios al correo una vez confirmado el pedido.
                     </div>
                 </div>
 
@@ -448,14 +439,6 @@ document.addEventListener('DOMContentLoaded', function() {
     mostrarResumenPedido();
     verificarProductosDigitales();
     
-    // Mostrar info transferencia
-    document.querySelectorAll('input[name="metodoPago"]').forEach(radio => {
-        radio.addEventListener('change', function() {
-            document.getElementById('info-transferencia').style.display =
-                this.value === 'transferencia' ? 'block' : 'none';
-        });
-    });
-
     // Toggle sección dirección
     document.querySelectorAll('input[name="tipoEnvio"]').forEach(radio => {
         radio.addEventListener('change', function() {
