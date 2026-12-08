@@ -597,11 +597,13 @@ class SeccionCategoriaAdmin(admin.ModelAdmin):
 
 class DetallePedidoInline(admin.TabularInline):
     model = DetallePedido
-    extra = 0
-    readonly_fields = ['producto', 'cantidad', 'precio', 'personalizacion', 'ver_imagenes']
-    fields = ['producto', 'cantidad', 'precio', 'personalizacion', 'ver_imagenes']
+    extra = 1
+    fields = ['producto', 'nombre_manual', 'cantidad', 'precio', 'personalizacion', 'ver_imagenes']
+    readonly_fields = ['ver_imagenes']
 
     def ver_imagenes(self, obj):
+        if not obj.pk:
+            return '-'
         imgs = obj.imagenes_personalizacion.all()
         if not imgs:
             if obj.imagen_personalizacion:
@@ -626,14 +628,14 @@ class DetallePedidoInline(admin.TabularInline):
 
 @admin.register(Pedido)
 class PedidoAdmin(admin.ModelAdmin):
-    list_display = ['id', 'nombre_completo', 'email_cliente', 'telefono_cliente', 'total', 'estado', 'fecha']
+    list_display = ['id', 'nombre_completo', 'email_cliente', 'telefono_cliente', 'total', 'estado', 'fecha', 'boton_link_pago']
     list_filter = ['estado', 'fecha']
     search_fields = ['id', 'usuario__username', 'email_cliente', 'nombre_cliente', 'apellido_cliente', 'rut_cliente']
-    readonly_fields = ['fecha']
+    readonly_fields = ['fecha', 'boton_link_pago']
     inlines = [DetallePedidoInline]
     fieldsets = (
         ('Estado del Pedido', {
-            'fields': ('estado', 'total', 'fecha')
+            'fields': ('estado', 'total', 'fecha', 'boton_link_pago')
         }),
         ('Datos del Cliente', {
             'fields': ('usuario', 'nombre_cliente', 'apellido_cliente', 'rut_cliente', 'email_cliente', 'telefono_cliente')
@@ -650,6 +652,18 @@ class PedidoAdmin(admin.ModelAdmin):
         nombre = f'{obj.nombre_cliente} {obj.apellido_cliente}'.strip()
         return nombre or (obj.usuario.username if obj.usuario else 'Invitado')
     nombre_completo.short_description = 'Cliente'
+
+    def boton_link_pago(self, obj):
+        if not obj.pk:
+            return '-'
+        return format_html(
+            '<a href="/generar-link-pago/{}/" target="_blank" '
+            'style="background:#28a745;color:#fff;padding:6px 14px;border-radius:6px;'
+            'text-decoration:none;font-weight:bold;font-size:13px;">'
+            '🔗 Generar link de pago</a>',
+            obj.pk
+        )
+    boton_link_pago.short_description = 'Link de pago'
 
 @admin.register(Pago)
 class PagoAdmin(admin.ModelAdmin):

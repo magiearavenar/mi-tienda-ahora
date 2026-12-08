@@ -202,10 +202,11 @@ class Pedido(models.Model):
 
 class DetallePedido(models.Model):
     pedido = models.ForeignKey(Pedido, on_delete=models.CASCADE, related_name='detalles')
-    producto = models.ForeignKey(Producto, on_delete=models.CASCADE)
-    cantidad = models.IntegerField()
+    producto = models.ForeignKey(Producto, on_delete=models.SET_NULL, null=True, blank=True)
+    nombre_manual = models.CharField(max_length=200, blank=True, default='', help_text='Nombre del producto/servicio (si no hay producto)')
+    cantidad = models.IntegerField(default=1)
     precio = models.DecimalField(max_digits=10, decimal_places=2)
-    personalizacion = models.TextField(blank=True, help_text='Texto de personalización del cliente')
+    personalizacion = models.TextField(blank=True, help_text='Detalle o descripción del ítem')
     imagen_personalizacion = models.ImageField(upload_to='personalizaciones/', blank=True, null=True, help_text='Imagen subida por el cliente')
 
     def __str__(self):

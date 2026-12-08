@@ -698,6 +698,25 @@ def pago_fallido(request):
 def pago_pendiente(request):
     return render(request, 'pago_pendiente.html')
 
+@login_required
+def generar_link_pago(request, pedido_id):
+    if not request.user.is_staff:
+        return redirect('home')
+    pedido = get_object_or_404(Pedido, id=pedido_id)
+    error = None
+    link = None
+    try:
+        mp_service = MercadoPagoService()
+        link = mp_service.crear_pago(pedido, pedido.email_cliente or 'cliente@mundomagie.cl')
+    except Exception as e:
+        error = str(e)
+    return render(request, 'admin/link_pago.html', {
+        'pedido': pedido,
+        'link': link,
+        'error': error,
+    })
+
+
 def transferencia_exitosa(request):
     pedido = None
     pedido_id = request.GET.get('pedido')

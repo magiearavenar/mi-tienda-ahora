@@ -1,0 +1,60 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<div style="max-width:600px;margin:40px auto;font-family:sans-serif;">
+  <h2 style="margin-bottom:4px;">🔗 Link de pago — Pedido #{{ pedido.id }}</h2>
+  <p style="color:#666;margin-bottom:24px;">
+    Cliente: <strong>{{ pedido.nombre_cliente }} {{ pedido.apellido_cliente }}</strong>
+    {% if pedido.email_cliente %} · {{ pedido.email_cliente }}{% endif %}
+    · Total: <strong>${{ pedido.total }}</strong>
+  </p>
+
+  {% if error %}
+    <div style="background:#fff3cd;border:1px solid #ffc107;padding:16px;border-radius:8px;margin-bottom:20px;">
+      <strong>⚠️ Error al generar el link:</strong><br>{{ error }}
+    </div>
+  {% endif %}
+
+  {% if link %}
+    <div style="background:#d4edda;border:1px solid #28a745;padding:20px;border-radius:8px;margin-bottom:20px;">
+      <p style="margin:0 0 12px;font-weight:bold;color:#155724;">✅ Link generado correctamente</p>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <input id="link-input" type="text" value="{{ link }}" readonly
+          style="flex:1;padding:10px;border:1px solid #ccc;border-radius:6px;font-size:13px;min-width:200px;">
+        <button onclick="copiarLink()"
+          style="background:#007bff;color:#fff;border:none;padding:10px 18px;border-radius:6px;cursor:pointer;font-size:13px;white-space:nowrap;">
+          📋 Copiar
+        </button>
+        <a href="{{ link }}" target="_blank"
+          style="background:#28a745;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-size:13px;white-space:nowrap;">
+          🛒 Abrir
+        </a>
+      </div>
+      <p id="copiado" style="color:#155724;margin:8px 0 0;display:none;">¡Copiado al portapapeles!</p>
+    </div>
+
+    <div style="background:#f8f9fa;border:1px solid #dee2e6;padding:16px;border-radius:8px;margin-bottom:20px;">
+      <p style="margin:0 0 8px;font-weight:bold;">📱 Compartir por WhatsApp</p>
+      {% with msg="Hola%20"|add:pedido.nombre_cliente|urlencode %}
+      <a href="https://wa.me/?text=Hola%20{{ pedido.nombre_cliente|urlencode }}%2C%20aqu%C3%AD%20est%C3%A1%20tu%20link%20de%20pago%20para%20el%20pedido%20%23{{ pedido.id }}%3A%20{{ link|urlencode }}"
+        target="_blank"
+        style="background:#25d366;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-size:13px;display:inline-block;">
+        💬 Enviar por WhatsApp
+      </a>
+      {% endwith %}
+    </div>
+  {% endif %}
+
+  <a href="/admin/productos/pedido/{{ pedido.id }}/change/"
+    style="color:#666;font-size:13px;">← Volver al pedido</a>
+</div>
+
+<script>
+function copiarLink() {
+  var input = document.getElementById('link-input');
+  input.select();
+  document.execCommand('copy');
+  document.getElementById('copiado').style.display = 'block';
+  setTimeout(function(){ document.getElementById('copiado').style.display = 'none'; }, 2500);
+}
+</script>
+{% endblock %}

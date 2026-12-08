@@ -60,6 +60,7 @@ urlpatterns = [
     path('subir-foto-temp/', views.subir_foto_temp, name='subir_foto_temp'),
     path('calcular-envio/', views.calcular_envio, name='calcular_envio'),
     path('verificar-digitales/', views.verificar_digitales, name='verificar_digitales'),
+    path('generar-link-pago/<int:pedido_id>/', views.generar_link_pago, name='generar_link_pago'),
     path('api/instagram-posts/', instagram_posts_api, name='instagram_posts_api'),
     path('portafolio/', views.portafolio, name='portafolio'),
     path('configurador/', views.configurador, name='configurador'),
